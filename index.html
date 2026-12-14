@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#7A1F35">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Strength">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>Strength Log</title>
+<style>
+  :root{--wine:#7A1F35;--wine-d:#5a1627;--cream:#F6EFE6;--paper:#FFFBF6;--ink:#2A1E1E;--muted:#6E5E5A;--line:#E6DACF;--olive:#4E5B3A;--done:#E9EFE1}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);font:16px/1.45 -apple-system,system-ui,"Segoe UI",sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+  header{background:var(--wine);color:var(--cream);padding:calc(18px + env(safe-area-inset-top)) 20px 18px;position:sticky;top:0;z-index:5}
+  header h1{margin:0;font:600 26px/1.1 Georgia,"Times New Roman",serif;letter-spacing:.01em}
+  header p{margin:4px 0 0;font-size:14px;opacity:.85}
+  .back{background:none;border:0;color:var(--cream);font-size:15px;padding:0;margin-bottom:6px;cursor:pointer}
+  main{padding:16px;max-width:640px;margin:0 auto}
+  h2{font:600 19px Georgia,serif;margin:22px 4px 10px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  .session-btn{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;cursor:pointer;color:var(--ink);font:inherit}
+  .session-btn b{font:600 20px Georgia,serif;display:block}
+  .session-btn span{color:var(--muted);font-size:14px}
+  .pill{display:inline-block;background:var(--wine);color:var(--cream);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:600}
+  .ex-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .ex-head h3{margin:0;font:600 18px Georgia,serif}
+  .target{color:var(--muted);font-size:14px;margin:2px 0 0}
+  .last{font-size:14px;margin:10px 0 0;color:var(--ink)}
+  .tip{background:#F3E3E7;color:var(--wine-d);border-radius:10px;padding:8px 10px;font-size:14px;margin-top:8px}
+  .sets{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+  .set{display:grid;grid-template-columns:44px 1fr 1fr 52px;gap:8px;align-items:center;padding:6px;border-radius:12px}
+  .set.is-done{background:var(--done)}
+  .set label{font-size:13px;color:var(--muted);font-weight:600}
+  .field{display:flex;flex-direction:column;gap:2px}
+  .field small{font-size:11px;color:var(--muted)}
+  input,select{width:100%;font:inherit;font-size:17px;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:44px}
+  .check{width:48px;height:48px;border-radius:12px;border:2px solid var(--wine);background:#fff;color:var(--wine);font-size:22px;cursor:pointer}
+  .check[aria-pressed="true"]{background:var(--olive);border-color:var(--olive);color:#fff}
+  .primary{width:100%;background:var(--wine);color:var(--cream);border:0;border-radius:14px;padding:16px;font:600 17px inherit;font-family:inherit;cursor:pointer;margin-top:8px;min-height:52px}
+  .secondary{background:#fff;color:var(--wine);border:1.5px solid var(--wine);border-radius:12px;padding:10px 14px;font:600 15px inherit;font-family:inherit;cursor:pointer;min-height:44px}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .muted{color:var(--muted);font-size:14px}
+  details.hist{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+  details.hist summary{cursor:pointer;font-weight:600}
+  .hist ul{margin:8px 0 0;padding-left:18px;font-size:14px}
+  textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;min-height:70px}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+// ---------- Program (edit here to change exercises) ----------
+// load: "db" = dumbbell lb, "band" = band level, "bw" = bodyweight/variation
+// unit: "reps", "sec", or "m"; each: true = per side
+const PROGRAM = {
+  A: { name: "Session A", day: "Tuesday", exercises: [
+    {id:"goblet-squat", name:"Goblet squat", sets:3, min:8, max:12, load:"db", note:"3 seconds down"},
+    {id:"sl-hip-thrust", name:"Single-leg hip thrust", sets:3, min:8, max:12, each:true, load:"db", note:"Shoulders on couch, DB on hip"},
+    {id:"db-row", name:"One-arm dumbbell row", sets:3, min:10, max:12, each:true, load:"db", note:"2-second pause at the top"},
+    {id:"face-pull", name:"Band face pulls", sets:3, min:15, max:15, load:"band", note:"Door anchor, or band pull-aparts"},
+    {id:"calf-raise", name:"Single-leg calf raises", sets:3, min:12, max:12, each:true, load:"db", note:"On a stair; bent and straight knee"},
+    {id:"pallof", name:"Band Pallof press", sets:2, min:10, max:10, each:true, load:"band", note:"Anchored at chest height"}
+  ]},
+  B: { name: "Session B", day: "Wednesday", exercises: [
+    {id:"db-rdl", name:"Dumbbell RDL", sets:3, min:8, max:12, load:"db", note:"Two dumbbells; weight below is per hand"},
+    {id:"rfe-split", name:"Rear-foot elevated split squat", sets:3, min:8, max:10, each:true, load:"db", note:"Weight per hand"},
+    {id:"push-up", name:"Push-ups", sets:3, min:8, max:12, load:"bw", note:"Counter, couch or floor"},
+    {id:"band-row", name:"Band seated row", sets:3, min:12, max:15, load:"band", note:"Band around feet"},
+    {id:"copenhagen", name:"Copenhagen side plank", sets:3, min:20, max:20, each:true, unit:"sec", load:"bw", note:"Top leg on couch"},
+    {id:"step-up", name:"Step-ups", sets:2, min:10, max:10, each:true, load:"db", note:"Stair or sturdy chair, weight per hand"}
+  ]},
+  C: { name: "Session C", day: "Monday (optional)", exercises: [
+    {id:"oh-press", name:"Half-kneeling one-arm overhead press", sets:3, min:8, max:10, each:true, load:"db"},
+    {id:"lat-pulldown", name:"Band lat pulldown", sets:3, min:10, max:12, load:"band", note:"Or pull-ups on a doorway bar"},
+    {id:"lat-raise", name:"Lateral raises", sets:3, min:12, max:15, load:"db"},
+    {id:"face-pull", name:"Band face pulls", sets:3, min:15, max:15, load:"band"},
+    {id:"dead-bug", name:"Dead bug", sets:3, min:8, max:8, each:true, load:"bw"},
+    {id:"suitcase-carry", name:"Suitcase carry", sets:3, min:30, max:30, each:true, unit:"m", load:"db", note:"One dumbbell, each side"}
+  ]}
+};
+const DB_WEIGHTS = [5,10,15,20,25,30,35,40,45,50];
+const BANDS = ["Light","Medium","Heavy","X-Heavy"];
+
+// ---------- Storage ----------
+const KEY = "strength.v1", DRAFT = "strength.draft.v1";
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { toast("Couldn't save on this device"); } };
+let db = load(KEY, { sessions: [] });
+let view = { screen: "home" };
+
+// ---------- Helpers ----------
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtDate = iso => new Date(iso).toLocaleDateString(undefined, {weekday:"short", month:"short", day:"numeric"});
+const unitLabel = ex => ex.unit === "sec" ? "sec" : ex.unit === "m" ? "m" : "reps";
+const range = ex => ex.min === ex.max ? `${ex.max}` : `${ex.min}–${ex.max}`;
+function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2200); }
+
+function lastFor(exId){
+  for (let i = db.sessions.length - 1; i >= 0; i--){
+    const e = db.sessions[i].exercises.find(x => x.id === exId);
+    if (e && e.sets.some(s => s.done)) return { date: db.sessions[i].date, sets: e.sets };
+  }
+  return null;
+}
+function loadText(ex, v){
+  if (!v) return ex.load === "bw" ? "" : "—";
+  return ex.load === "db" ? `${v} lb` : v;
+}
+function suggestion(ex, last){
+  if (!last) return "";
+  const done = last.sets.filter(s => s.done);
+  if (done.length < ex.sets) return "Last time wasn't finished: repeat the same load.";
+  if (done.every(s => Number(s.reps) >= ex.max)) {
+    if (ex.load === "db") return "You hit the top of the range on every set. Progress: add reps, slow the lowering, add a pause, or go up a dumbbell.";
+    if (ex.load === "band") return "Top of the range on every set. Try the next band up, or slow it down.";
+    return "Top of the range on every set. Make it harder: lower surface, slower, or longer hold.";
+  }
+  return "Same load as last time; aim for one more rep somewhere.";
+}
+
+// ---------- Draft (in-progress session) ----------
+function newDraft(key){
+  const p = PROGRAM[key];
+  return { key, date: new Date().toISOString(), notes: "", exercises: p.exercises.map(ex => {
+    const last = lastFor(ex.id);
+    return { id: ex.id, sets: Array.from({length: ex.sets}, (_, i) => ({
+      done: false, reps: "", load: last ? (last.sets[i]?.load ?? last.sets[0]?.load ?? "") : ""
+    }))};
+  })};
+}
+function getDraft(){ return load(DRAFT, null); }
+function setDraft(d){ save(DRAFT, d); }
+
+// ---------- Render ----------
+function render(){
+  if (view.screen === "session") return renderSession();
+  renderHome();
+}
+
+function renderHome(){
+  const draft = getDraft();
+  const lastOf = k => { const s = [...db.sessions].reverse().find(x => x.key === k); return s ? `Last done ${fmtDate(s.date)}` : "Not done yet"; };
+  const recent = [...db.sessions].reverse().slice(0, 12);
+  $("#app").innerHTML = `
+    <header><h1>Strength Log</h1><p>Home program · dumbbells and bands</p></header>
+    <main>
+      ${draft ? `<div class="card"><b>Session in progress</b><p class="muted" style="margin:4px 0 10px">${esc(PROGRAM[draft.key].name)}, started ${fmtDate(draft.date)}</p>
+        <div class="row"><button class="secondary" data-resume>Resume</button><button class="secondary" data-discard>Discard</button></div></div>` : ""}
+      <h2>Start a session</h2>
+      ${Object.entries(PROGRAM).map(([k,p]) => `
+        <button class="session-btn" data-start="${k}">
+          <div><b>${esc(p.name)}</b><span>${esc(p.day)} · ${esc(lastOf(k))}</span></div>
+          <span class="pill">Start</span>
+        </button>`).join("")}
+      <p class="muted" style="margin:0 4px">Warm-up first: booty-band lateral walks and glute bridges, 2 × 12. Race weeks: one light session, 2 sets each, 4+ days before the race.</p>
+      <h2>History</h2>
+      ${recent.length ? recent.map(s => `
+        <details class="hist"><summary>${fmtDate(s.date)} · ${esc(PROGRAM[s.key]?.name ?? s.key)}</summary>
+          <ul>${s.exercises.map(e => { const ex = PROGRAM[s.key].exercises.find(x => x.id === e.id); if (!ex) return "";
+            const d = e.sets.filter(x => x.done); if (!d.length) return `<li>${esc(ex.name)}: skipped</li>`;
+            return `<li>${esc(ex.name)}: ${d.map(x => `${esc(loadText(ex, x.load))}${x.load||ex.load!=="bw" ? " × " : ""}${esc(x.reps || "?")}`).join(", ")}</li>`; }).join("")}</ul>
+          ${s.notes ? `<p class="muted" style="margin:8px 0 0">${esc(s.notes)}</p>` : ""}
+        </details>`).join("") : `<p class="muted" style="margin:0 4px">Your finished sessions show up here.</p>`}
+      <h2>Backup</h2>
+      <div class="card">
+        <p class="muted" style="margin:0 0 10px">Your log lives on this phone. Download a backup now and then, especially before clearing browser data.</p>
+        <div class="row">
+          <button class="secondary" data-export-json>Download backup</button>
+          <button class="secondary" data-export-csv>Export CSV</button>
+          <label class="secondary" style="display:inline-flex;align-items:center">Restore<input type="file" accept="application/json" data-import hidden></label>
+        </div>
+      </div>
+    </main>`;
+}
+
+function renderSession(){
+  const d = getDraft(); if (!d) { view = {screen:"home"}; return render(); }
+  const p = PROGRAM[d.key];
+  const doneCount = d.exercises.reduce((n,e) => n + e.sets.filter(s => s.done).length, 0);
+  const total = d.exercises.reduce((n,e) => n + e.sets.length, 0);
+  $("#app").innerHTML = `
+    <header><button class="back" data-home>‹ Back</button><h1>${esc(p.name)}</h1><p>${doneCount} of ${total} sets done</p></header>
+    <main>
+      ${p.exercises.map((ex, ei) => {
+        const last = lastFor(ex.id); const tip = suggestion(ex, last); const st = d.exercises[ei];
+        return `<section class="card" aria-label="${esc(ex.name)}">
+          <div class="ex-head"><div><h3>${esc(ex.name)}</h3>
+            <p class="target">${ex.sets} × ${range(ex)} ${unitLabel(ex)}${ex.each ? " each side" : ""}${ex.note ? " · " + esc(ex.note) : ""}</p></div></div>
+          ${last ? `<p class="last"><b>Last (${fmtDate(last.date)}):</b> ${last.sets.filter(s=>s.done).map(s => `${esc(loadText(ex, s.load))}${ex.load==="bw" && !s.load ? "" : " × "}${esc(s.reps||"?")}`).join(", ")}</p>` : `<p class="last muted">First time: pick a weight where the last 2 reps feel hard.</p>`}
+          ${tip ? `<div class="tip">${esc(tip)}</div>` : ""}
+          <div class="sets">${st.sets.map((s, si) => `
+            <div class="set ${s.done ? "is-done" : ""}">
+              <label>Set ${si+1}</label>
+              <div class="field">${loadInput(ex, s.load, ei, si)}<small>${ex.load==="db" ? "lb" : ex.load==="band" ? "band" : "variation"}</small></div>
+              <div class="field"><input type="number" inputmode="numeric" min="0" placeholder="${esc(last?.sets[si]?.reps || ex.max)}" value="${esc(s.reps)}" data-reps="${ei}.${si}" aria-label="${esc(ex.name)} set ${si+1} ${unitLabel(ex)}"><small>${unitLabel(ex)}</small></div>
+              <button class="check" aria-pressed="${s.done}" aria-label="Mark set ${si+1} done" data-done="${ei}.${si}">✓</button>
+            </div>`).join("")}</div>
+        </section>`;
+      }).join("")}
+      <div class="card"><label for="notes"><b>Notes</b></label><textarea id="notes" data-notes placeholder="How did it feel? Anything sore?">${esc(d.notes)}</textarea></div>
+      <button class="primary" data-finish>Finish and save</button>
+    </main>`;
+}
+
+function loadInput(ex, val, ei, si){
+  const attrs = `data-load="${ei}.${si}" aria-label="${esc(ex.name)} set ${si+1} load"`;
+  if (ex.load === "db") {
+    const opts = DB_WEIGHTS.map(w => `<option value="${w}" ${String(w)===String(val)?"selected":""}>${w}</option>`).join("");
+    return `<select ${attrs}><option value="">–</option>${opts}</select>`;
+  }
+  if (ex.load === "band") {
+    return `<select ${attrs}><option value="">–</option>${BANDS.map(b => `<option ${b===val?"selected":""}>${b}</option>`).join("")}</select>`;
+  }
+  return `<input type="text" placeholder="e.g. floor" value="${esc(val)}" ${attrs}>`;
+}
+
+// ---------- Events ----------
+document.addEventListener("click", e => {
+  const t = e.target.closest("button"); if (!t) return;
+  if (t.dataset.start){
+    const cur = getDraft();
+    if (cur && !confirmReplace()) return;
+    setDraft(newDraft(t.dataset.start)); view = {screen:"session"}; render(); window.scrollTo(0,0);
+  } else if ("resume" in t.dataset){ view = {screen:"session"}; render(); }
+  else if ("discard" in t.dataset){ localStorage.removeItem(DRAFT); render(); toast("Discarded"); }
+  else if ("home" in t.dataset){ view = {screen:"home"}; render(); window.scrollTo(0,0); }
+  else if (t.dataset.done){
+    const [ei, si] = t.dataset.done.split(".").map(Number); const d = getDraft(); const s = d.exercises[ei].sets[si];
+    const ex = PROGRAM[d.key].exercises[ei];
+    s.done = !s.done;
+    if (s.done && !s.reps) s.reps = String(lastFor(ex.id)?.sets[si]?.reps || ex.max);
+    setDraft(d); const y = window.scrollY; render(); window.scrollTo(0, y);
+  } else if ("finish" in t.dataset){
+    const d = getDraft(); if (!d.exercises.some(e => e.sets.some(s => s.done))) { toast("Tick at least one set first"); return; }
+    d.date = new Date().toISOString();
+    db.sessions.push(d); save(KEY, db); localStorage.removeItem(DRAFT);
+    view = {screen:"home"}; render(); window.scrollTo(0,0); toast("Saved. Nice work!");
+  } else if ("exportJson" in t.dataset){
+    download(`strength-backup-${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(db, null, 2), "application/json");
+  } else if ("exportCsv" in t.dataset){
+    const rows = [["date","session","exercise","set","done","load","reps_or_amount","unit"]];
+    db.sessions.forEach(s => s.exercises.forEach(e => { const ex = PROGRAM[s.key]?.exercises.find(x=>x.id===e.id);
+      e.sets.forEach((x,i) => rows.push([s.date.slice(0,10), s.key, ex?.name ?? e.id, i+1, x.done, x.load, x.reps, ex ? unitLabel(ex) : ""])); }));
+    download("strength-log.csv", rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n"), "text/csv");
+  }
+});
+// A simple in-page confirm (browser dialogs are avoided)
+function confirmReplace(){ toast("Finish or discard the session in progress first"); return false; }
+
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.load || t.dataset.reps){
+    const d = getDraft(); const [ei, si] = (t.dataset.load || t.dataset.reps).split(".").map(Number);
+    const sets = d.exercises[ei].sets;
+    if (t.dataset.load){
+      sets[si].load = t.value;
+      // carry a new load forward to later sets that haven't been done yet
+      for (let k = si + 1; k < sets.length; k++) if (!sets[k].done) sets[k].load = t.value;
+      setDraft(d); const y = window.scrollY; render(); window.scrollTo(0, y);
+    } else { sets[si].reps = t.value; setDraft(d); }
+  }
+  if ("notes" in t.dataset){ const d = getDraft(); d.notes = t.value; setDraft(d); }
+  if ("import" in t.dataset && t.files[0]){
+    t.files[0].text().then(txt => { const data = JSON.parse(txt); if (!Array.isArray(data.sessions)) throw 0; db = data; save(KEY, db); render(); toast("Backup restored"); })
+      .catch(() => toast("That file isn't a Strength Log backup"));
+  }
+});
+document.addEventListener("input", e => { if ("notes" in e.target.dataset){ const d = getDraft(); d.notes = e.target.value; setDraft(d); } });
+
+function download(name, text, type){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if (getDraft()) view = {screen:"session"};
+render();
+</script>
+</body>
+</html>
